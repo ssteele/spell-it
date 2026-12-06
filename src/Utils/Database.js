@@ -2,7 +2,7 @@ import { migration1 } from '@/Migrations/Migration_1';
 import { migration2 } from '@/Migrations/Migration_2';
 
 const dbTable = 'SpellingGameDB';
-const dbVersion = 1;
+const dbVersion = 2;
 
 let db = null;
 let upgradeNeeded = false;
@@ -45,6 +45,7 @@ function getDatabase() {
 
     request.onsuccess = (event) => {
       db = event.target.result;
+      console.log('SHS db:', db); // @debug
 
       if (upgradeNeeded) {
         switch (db?.version) {
