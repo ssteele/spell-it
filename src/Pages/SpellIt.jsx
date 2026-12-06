@@ -7,6 +7,18 @@ import { getUser } from '@/Repositories/User';
 import { updateProgress } from '@/Repositories/Progress';
 import { getWordsByLevelAndLanguage } from '@/Repositories/Word';
 
+// the on-screen keyboard shrinks the visual viewport but not the layout viewport (100vh),
+// so size the game area to the part of the screen the user can actually see
+const KEYBOARD_THRESHOLD_PX = 150;
+
+function readVisibleViewport() {
+  const vv = window?.visualViewport;
+  return {
+    height: vv?.height ?? window.innerHeight,
+    offsetTop: vv?.offsetTop ?? 0,
+  };
+}
+
 export function SpellIt({ db }) {
   const [user, setUser] = useState({});
   const [input, setInput] = useState('');
@@ -15,6 +27,7 @@ export function SpellIt({ db }) {
   const [previousWordsSet, setPreviousWordsSet] = useState(new Set());
   const [targetWord, setTargetWord] = useState('');
   const [targetLetters, setTargetLetters] = useState([]);
+  const [visibleViewport, setVisibleViewport] = useState(readVisibleViewport);
 
   const stateSelectedUserId = localStorage.getItem('state-selected-user-id');
   const selectedUserId = stateSelectedUserId ? stateSelectedUserId : 0;
@@ -63,6 +76,19 @@ export function SpellIt({ db }) {
   const alphabetLetters = LETTER_LIST[selectedLanguageCode];
   const vowels = alphabetLetters.filter((letter) => 'aeiou'.includes(letter));
   const consonants = alphabetLetters.filter((letter) => !'aeiou'.includes(letter));
+
+  useEffect(() => {
+    const vv = window?.visualViewport;
+    if (!vv) return;
+
+    const onViewportChange = () => setVisibleViewport(readVisibleViewport());
+    vv.addEventListener('resize', onViewportChange);
+    vv.addEventListener('scroll', onViewportChange);
+    return () => {
+      vv.removeEventListener('resize', onViewportChange);
+      vv.removeEventListener('scroll', onViewportChange);
+    };
+  }, []);
 
   useEffect(() => {
     if (selectedUserId) {
@@ -246,6 +272,8 @@ export function SpellIt({ db }) {
     return SUPPORTED_LANGUAGE_META.find((language) => selectedLanguageCode === language?.code)?.synth || 'en-US';
   };
 
+  const isKeyboardOpen = window.innerHeight - visibleViewport.height > KEYBOARD_THRESHOLD_PX;
+
   const isOffTrack = !!targetWord?.value && input !== targetWord.value.slice(0, input.length);
 
   const spellItText = () => {
@@ -256,7 +284,7 @@ export function SpellIt({ db }) {
     <>
       <input
         autoComplete="off"
-        className="fixed p-2 top-4 right-4"
+        className="fixed z-10 p-2 top-4 right-4"
         id="input"
         placeholder={spellItText()}
         type="text"
@@ -265,9 +293,15 @@ export function SpellIt({ db }) {
         onChange={(e) => updateInput(e?.target?.value)}
       />
 
-      <section className="flex h-screen">
+      <section
+        className="flex"
+        style={{
+          height: `${visibleViewport.height}px`,
+          transform: `translateY(${visibleViewport.offsetTop}px)`,
+        }}
+      >
         {doShowHints && hintCount > 0 && (
-          <section className="grid grid-cols-1 gap-y-20 content-center px-4 bg-gray-200 sm:px-12">
+          <section className={`grid grid-cols-1 content-center overflow-y-auto px-4 bg-gray-200 sm:px-12 ${isKeyboardOpen ? 'gap-y-4' : 'gap-y-20'}`}>
             {hints.map((letter, idx) => (
               <section
                 className="cursor-pointer"
@@ -278,7 +312,7 @@ export function SpellIt({ db }) {
                   <span className="text-2xl font-bold">{letter}</span>
                 )}
                 <img
-                  className="h-16 w-16 sm:h-24 sm:w-24"
+                  className={isKeyboardOpen ? 'h-12 w-12' : 'h-16 w-16 sm:h-24 sm:w-24'}
                   src={`img/${selectedLanguageCode}/abcs/${letter}.svg`}
                 />
               </section>
@@ -286,11 +320,11 @@ export function SpellIt({ db }) {
           </section>
         )}
 
-        <section className="grid grid-cols-1 gap-y-8 w-full items-center justify-items-center">
+        <section className={`grid grid-cols-1 w-full content-center ${isKeyboardOpen ? 'gap-y-2' : 'gap-y-8'} items-center justify-items-center transition-colors duration-300 ${isOffTrack ? 'bg-red-100' : ''}`}>
           {!!targetWord?.value && (input.length <= targetWord?.value?.length) && (
             <section>
               <img
-                className="cursor-pointer h-36 w-36 sm:h-72 sm:w-72"
+                className={`cursor-pointer ${isKeyboardOpen ? 'h-20 w-20' : 'h-36 w-36 sm:h-72 sm:w-72'}`}
                 src={`img/${selectedLanguageCode}/targets/${targetWord?.value}.svg`}
                 onError={({ currentTarget }) => {
                   currentTarget.onerror = null;
@@ -302,13 +336,13 @@ export function SpellIt({ db }) {
           )}
 
           <section
-            className="cursor-pointer h-32 min-w-32 text-6xl sm:text-9xl"
+            className={`cursor-pointer min-w-32 ${isKeyboardOpen ? 'text-5xl' : 'h-32 text-6xl sm:text-9xl'}`}
             onClick={() => speakInput(input)}
           >{input}</section>
         </section>
       </section>
 
-      <section className="fixed bottom-4 right-4 text-xs">{user?.name}</section>
+      <section className="fixed z-10 bottom-4 right-4 text-xs">{user?.name}</section>
     </>
   )
 }
