@@ -246,6 +246,8 @@ export function SpellIt({ db }) {
     return SUPPORTED_LANGUAGE_META.find((language) => selectedLanguageCode === language?.code)?.synth || 'en-US';
   };
 
+  const isOffTrack = !!targetWord?.value && input !== targetWord.value.slice(0, input.length);
+
   const spellItText = () => {
     return SUPPORTED_LANGUAGE_META.find((language) => selectedLanguageCode === language?.code)?.text || 'Spell it';
   };
