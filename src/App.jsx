@@ -1,3 +1,4 @@
+import PasswordGate from '@/Components/PasswordGate';
 import SpellIt from '@/Pages/SpellIt';
 import Report from '@/Pages/Report';
 import Settings from '@/Pages/Settings';
@@ -21,16 +22,20 @@ function App() {
   switch (page) {
     case 'settings':
       return (
-        <Settings
-          db={db}
-        />
+        <PasswordGate>
+          <Settings
+            db={db}
+          />
+        </PasswordGate>
       );
 
     case 'report':
       return (
-        <Report
-          db={db}
-        />
+        <PasswordGate>
+          <Report
+            db={db}
+          />
+        </PasswordGate>
       );
 
     default:
