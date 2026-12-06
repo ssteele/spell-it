@@ -6,6 +6,7 @@ import { SUPPORTED_LANGUAGE_CODES, SUPPORTED_LANGUAGE_META } from '@/Constants/W
 import { getUser } from '@/Repositories/User';
 import { updateProgress } from '@/Repositories/Progress';
 import { getWordsByLevelAndLanguage } from '@/Repositories/Word';
+import { lockAdminPages } from '@/Utils/AdminLock';
 
 // the on-screen keyboard shrinks the visual viewport but not the layout viewport (100vh),
 // so size the game area to the part of the screen the user can actually see
@@ -76,6 +77,10 @@ export function SpellIt({ db }) {
   const alphabetLetters = LETTER_LIST[selectedLanguageCode];
   const vowels = alphabetLetters.filter((letter) => 'aeiou'.includes(letter));
   const consonants = alphabetLetters.filter((letter) => !'aeiou'.includes(letter));
+
+  useEffect(() => {
+    lockAdminPages();
+  }, []);
 
   useEffect(() => {
     const vv = window?.visualViewport;

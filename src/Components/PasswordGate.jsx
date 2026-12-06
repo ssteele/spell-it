@@ -1,12 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { ADMIN_PASSWORD } from '@/Constants/Auth';
-
-const SESSION_KEY = 'state-admin-unlocked';
+import { isAdminUnlocked, unlockAdminPages } from '@/Utils/AdminLock';
 
 export function PasswordGate({ children }) {
-  const [isUnlocked, setIsUnlocked] = useState(() => 'true' === sessionStorage.getItem(SESSION_KEY));
+  const [isUnlocked, setIsUnlocked] = useState(isAdminUnlocked);
   const [password, setPassword] = useState('');
+
+  // the browser's back button can restore an unlocked page from its cache
+  // without re-running this component, so re-check the lock when that happens
+  useEffect(() => {
+    const onPageShow = (e) => {
+      if (e.persisted) {
+        setIsUnlocked(isAdminUnlocked());
+        setPassword('');
+      }
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   if (isUnlocked) {
     return children;
@@ -16,7 +28,7 @@ export function PasswordGate({ children }) {
     e.preventDefault();
 
     if (password === ADMIN_PASSWORD) {
-      sessionStorage.setItem(SESSION_KEY, 'true');
+      unlockAdminPages();
       setIsUnlocked(true);
       return;
     }
