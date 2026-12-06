@@ -342,7 +342,11 @@ export function SpellIt({ db }) {
         </section>
       </section>
 
-      <section className="fixed z-10 bottom-4 right-4 text-xs">{user?.name}</section>
+      <a
+        className="fixed z-10 bottom-4 right-4 text-xs"
+        href="?p=settings"
+        title="Settings"
+      >{user?.name || 'Settings'}</a>
     </>
   )
 }
