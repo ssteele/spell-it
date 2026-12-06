@@ -45,7 +45,6 @@ function getDatabase() {
 
     request.onsuccess = (event) => {
       db = event.target.result;
-      console.log('SHS db:', db); // @debug
 
       if (upgradeNeeded) {
         switch (db?.version) {
