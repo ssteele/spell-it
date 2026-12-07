@@ -4,8 +4,15 @@ import { migration2 } from '@/Migrations/Migration_2';
 const dbTable = 'SpellingGameDB';
 const dbVersion = 2;
 
+// each migration runs once, when the browser's database moves past that version.
+// to add one: write Migration_N.js, add it here as N, and set dbVersion to N.
+const migrations = {
+  1: migration1,
+  2: migration2,
+};
+
 let db = null;
-let upgradeNeeded = false;
+let previousVersion = null;
 
 function getDatabase() {
   return new Promise((resolve, reject) => {
@@ -18,7 +25,8 @@ function getDatabase() {
     const request = indexedDB.open(dbTable, dbVersion);
 
     request.onupgradeneeded = (event) => {
-      upgradeNeeded = true;
+      // 0 for a brand new database, otherwise the version this browser was on
+      previousVersion = event.oldVersion;
       db = event.target.result;
 
       // set up object stores (only runs if the DB doesn't exist or version changes)
@@ -46,22 +54,14 @@ function getDatabase() {
     request.onsuccess = (event) => {
       db = event.target.result;
 
-      if (upgradeNeeded) {
-        switch (db?.version) {
-          case 1:
-            migration1(db);
-            break;
-
-          case 2:
-            migration2(db);
-            break;
-
-          default:
-            break;
+      // run every migration this browser hasn't had yet, oldest first
+      if (null !== previousVersion) {
+        for (let version = previousVersion + 1; version <= db.version; version++) {
+          migrations[version]?.(db);
         }
       }
 
-      upgradeNeeded = false;
+      previousVersion = null;
       resolve(db); // return the database connection
     };
 
