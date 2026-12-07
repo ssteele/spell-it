@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { DEFAULT_SETTING } from '@/Constants/Settings';
 import { SUPPORTED_LANGUAGE_CODES, SUPPORTED_LANGUAGE_LEVELS, SUPPORTED_LANGUAGE_META } from '@/Constants/Words';
 import { getUser, getUsers, updateUser } from '@/Repositories/User';
+import { deleteDatabase } from '@/Utils/Database';
 
 export function Settings({ db }) {
   const [users, setUsers] = useState([]);
@@ -153,6 +154,24 @@ export function Settings({ db }) {
     setDoTrackProgress(doTrackProgress);
     localStorage.setItem('state-do-track-progress', doTrackProgress);
   }
+
+  const confirmDeleteDatabase = async () => {
+    const isConfirmed = window.confirm(
+      'Delete the database?\n\nThis permanently removes all users, words and progress on this device. '
+      + 'The default words and users will be recreated. This cannot be undone.'
+    );
+    if (!isConfirmed) return;
+
+    try {
+      await deleteDatabase();
+      // the selected user no longer exists
+      localStorage.removeItem('state-selected-user-id');
+      // reloading recreates the database and runs every migration
+      window.location.reload();
+    } catch (error) {
+      window.alert(`Could not delete the database: ${error?.message || error}`);
+    }
+  };
 
   return (
     <>
@@ -333,6 +352,14 @@ export function Settings({ db }) {
             onChange={(e) => persistDoTrackProgress(e?.target?.checked)}
           />
           <label htmlFor="doTrackProgress"> Track progress</label>
+        </section>
+
+        <section className="mt-16 text-right">
+          <button
+            className="text-xs text-gray-400 underline hover:text-red-600"
+            type="button"
+            onClick={confirmDeleteDatabase}
+          >Delete database</button>
         </section>
       </section>
     </>

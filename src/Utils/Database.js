@@ -72,4 +72,26 @@ function getDatabase() {
   });
 }
 
-export { getDatabase };
+// deletes the whole database (users, words, progress).
+// the next getDatabase() call recreates it and runs every migration again.
+function deleteDatabase() {
+  return new Promise((resolve, reject) => {
+    if (db) {
+      // our own open connection would block the delete
+      db.close();
+      db = null;
+    }
+
+    const request = indexedDB.deleteDatabase(dbTable);
+    request.onsuccess = () => resolve();
+    request.onerror = (event) => {
+      console.error('Database delete error:', event.target.error);
+      reject(event.target.error);
+    };
+    request.onblocked = () => {
+      reject(new Error('The database is open in another tab. Close other Spell It tabs and try again.'));
+    };
+  });
+}
+
+export { getDatabase, deleteDatabase };
